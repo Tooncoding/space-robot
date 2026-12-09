@@ -1,0 +1,170 @@
+<mujoco model="dual_arm_servicer_and_sinosat2_style_target">
+  <!-- Flexiv Rizon4 arm model with a derived three-DOF three-finger gripper: models/flexiv_rizon4. -->
+  <!-- The upstream arm assets are Apache-2.0/BSD; see models/flexiv_rizon4/LICENSE. -->
+  <!-- Source: https://github.com/google-deepmind/mujoco_menagerie/tree/main/flexiv_rizon4 -->
+  <!-- Source revision: 526cc497b73413ecd990200b926be9357c6e6b26 -->
+  <!-- Both buses and mounting geometry are assignment-specific scale models. -->
+  <!-- Target appearance references CNSA's Sinosat-2 / DFH-4 illustration. -->
+  <!-- https://csis-website-prod.s3.amazonaws.com/s3fs-public/legacy_files/files/attachments/060403_china_space_presentation.pdf#page=26 -->
+  <compiler angle="radian" autolimits="true"/>
+  <option timestep="0.005" gravity="0 0 0" integrator="implicitfast"/>
+
+  <asset>
+    <model name="rizon4" file="models/flexiv_rizon4/flexiv_rizon4_with_gripper.xml"/>
+    <mesh name="target_dish" file="models/sinosat2/dish.obj"/>
+  </asset>
+
+  <worldbody>
+    <light pos="-3 -4 7" dir="0.4 0.3 -1" directional="true" diffuse="0.9 0.9 0.9"/>
+    <body name="satellite">
+      <freejoint name="base_free"/>
+      <geom name="bus" type="box" size="0.9 0.75 0.55" mass="580" rgba="0.58 0.64 0.72 1" contype="0" conaffinity="0"/>
+      <geom name="solar_left" type="box" pos="0 1.48 0" size="0.55 0.7 0.025" mass="10" rgba="0.12 0.25 0.57 1" contype="0" conaffinity="0"/>
+      <geom name="solar_right" type="box" pos="0 -1.48 0" size="0.55 0.7 0.025" mass="10" rgba="0.12 0.25 0.57 1" contype="0" conaffinity="0"/>
+      <site name="base_frame" pos="0 0 0" size="0.04" rgba="1 1 1 1"/>
+
+      <!-- Rotate each arm's native +Z mounting axis toward the satellite's +X direction. -->
+      <body name="left_mount" pos="0.9 0.55 0" quat="0.707107 0 0.707107 0">
+        <geom type="cylinder" size="0.12 0.08" mass="2" rgba="0.3 0.35 0.4 1" contype="0" conaffinity="0"/>
+        <attach model="rizon4" body="base" prefix="left_"/>
+      </body>
+      <body name="right_mount" pos="0.9 -0.55 0" quat="0.707107 0 0.707107 0">
+        <geom type="cylinder" size="0.12 0.08" mass="2" rgba="0.3 0.35 0.4 1" contype="0" conaffinity="0"/>
+        <attach model="rizon4" body="base" prefix="right_"/>
+      </body>
+    </body>
+
+    <!-- A separate, freely floating target 2.65 m ahead of the servicer center. -->
+    <body name="target_satellite" pos="2.65 0 0">
+      <freejoint name="target_free"/>
+      <geom name="target_bus" type="box" size="0.55 0.46 0.5" mass="470"
+        rgba="0.72 0.51 0.18 1" friction="0.8 0.01 0.001"/>
+      <geom name="target_front_panel" type="box" pos="-0.552 0 0" size="0.006 0.40 0.43"
+        mass="0.2" rgba="0.88 0.70 0.32 1" contype="0" conaffinity="0"/>
+      <geom name="target_top_trim" type="box" pos="0 0 0.505" size="0.52 0.43 0.008"
+        mass="0.2" rgba="0.92 0.74 0.35 1" contype="0" conaffinity="0"/>
+      <geom name="target_bottom_trim" type="box" pos="0 0 -0.505" size="0.52 0.43 0.008"
+        mass="0.2" rgba="0.92 0.74 0.35 1" contype="0" conaffinity="0"/>
+      <site name="target_frame" size="0.03" rgba="1 0.5 0 1"/>
+
+      <!-- Two small service disks on the face available to the robot arms. -->
+      <geom type="capsule" fromto="-0.55 0.29 -0.2 -0.61 0.29 -0.2" size="0.025"
+        mass="0.08" rgba="0.4 0.43 0.47 1" contype="0" conaffinity="0"/>
+      <geom name="target_left_capture_disk" type="cylinder" pos="-0.63 0.29 -0.2"
+        quat="0.707107 0 0.707107 0" size="0.052 0.011" mass="0.10"
+        rgba="0.75 0.77 0.79 1" friction="1.2 0.01 0.001"/>
+      <geom type="capsule" fromto="-0.55 -0.29 -0.2 -0.61 -0.29 -0.2" size="0.025"
+        mass="0.08" rgba="0.4 0.43 0.47 1" contype="0" conaffinity="0"/>
+      <geom name="target_right_capture_disk" type="cylinder" pos="-0.63 -0.29 -0.2"
+        quat="0.707107 0 0.707107 0" size="0.052 0.011" mass="0.10"
+        rgba="0.75 0.77 0.79 1" friction="1.2 0.01 0.001"/>
+
+      <!-- Each three-panel wing folds its outer panels first, then rotates at the bus. -->
+      <geom name="target_solar_boom_plus" type="capsule" fromto="0 0.44 0 0 0.65 0"
+        size="0.022" mass="0.8" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
+      <geom name="target_solar_boom_minus" type="capsule" fromto="0 -0.44 0 0 -0.65 0"
+        size="0.022" mass="0.8" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
+      <body name="target_plus_wing" pos="0 0.65 0">
+        <joint name="target_plus_wing_root" type="hinge" axis="1 0 0"
+          range="0 1.5" damping="0.8" armature="0.03"/>
+        <geom name="target_plus_root_hinge" type="cylinder" quat="0.707107 0 0.707107 0"
+          size="0.04 0.32" mass="0.15" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
+        <geom name="target_panel_plus_1_frame" type="box" pos="0 0.32 0" size="0.32 0.30 0.023"
+          mass="1" rgba="0.72 0.58 0.30 1"/>
+        <geom name="target_panel_plus_1_cells" type="box" pos="0 0.32 0.024" size="0.30 0.28 0.003"
+          mass="0.3" rgba="0.06 0.16 0.43 1" contype="0" conaffinity="0"/>
+        <body name="target_plus_panel2" pos="0 0.64 0.03">
+          <joint name="target_plus_wing_fold1" type="hinge" axis="1 0 0"
+            range="0 3.1" damping="0.3" armature="0.015"/>
+          <geom type="cylinder" quat="0.707107 0 0.707107 0" size="0.025 0.32"
+            mass="0.1" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
+          <geom name="target_panel_plus_2_frame" type="box" pos="0 0.32 -0.03"
+            size="0.32 0.30 0.023" mass="1" rgba="0.72 0.58 0.30 1"/>
+          <geom name="target_panel_plus_2_cells" type="box" pos="0 0.32 -0.006"
+            size="0.30 0.28 0.003" mass="0.3" rgba="0.06 0.16 0.43 1"
+            contype="0" conaffinity="0"/>
+          <body name="target_plus_panel3" pos="0 0.64 -0.06">
+            <joint name="target_plus_wing_fold2" type="hinge" axis="1 0 0"
+              range="-3.1 0" damping="0.3" armature="0.015"/>
+            <geom type="cylinder" quat="0.707107 0 0.707107 0" size="0.025 0.32"
+              mass="0.1" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
+            <geom name="target_panel_plus_3_frame" type="box" pos="0 0.32 0.03"
+              size="0.32 0.30 0.023" mass="1" rgba="0.72 0.58 0.30 1"/>
+            <geom name="target_panel_plus_3_cells" type="box" pos="0 0.32 0.054"
+              size="0.30 0.28 0.003" mass="0.3" rgba="0.06 0.16 0.43 1"
+              contype="0" conaffinity="0"/>
+          </body>
+        </body>
+      </body>
+      <body name="target_minus_wing" pos="0 -0.65 0" quat="0 0 0 1">
+        <joint name="target_minus_wing_root" type="hinge" axis="1 0 0"
+          range="0 1.5" damping="0.8" armature="0.03"/>
+        <geom name="target_minus_root_hinge" type="cylinder" quat="0.707107 0 0.707107 0"
+          size="0.04 0.32" mass="0.15" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
+        <geom name="target_panel_minus_1_frame" type="box" pos="0 0.32 0" size="0.32 0.30 0.023"
+          mass="1" rgba="0.72 0.58 0.30 1"/>
+        <geom name="target_panel_minus_1_cells" type="box" pos="0 0.32 0.024" size="0.30 0.28 0.003"
+          mass="0.3" rgba="0.06 0.16 0.43 1" contype="0" conaffinity="0"/>
+        <body name="target_minus_panel2" pos="0 0.64 0.03">
+          <joint name="target_minus_wing_fold1" type="hinge" axis="1 0 0"
+            range="0 3.1" damping="0.3" armature="0.015"/>
+          <geom type="cylinder" quat="0.707107 0 0.707107 0" size="0.025 0.32"
+            mass="0.1" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
+          <geom name="target_panel_minus_2_frame" type="box" pos="0 0.32 -0.03"
+            size="0.32 0.30 0.023" mass="1" rgba="0.72 0.58 0.30 1"/>
+          <geom name="target_panel_minus_2_cells" type="box" pos="0 0.32 -0.006"
+            size="0.30 0.28 0.003" mass="0.3" rgba="0.06 0.16 0.43 1"
+            contype="0" conaffinity="0"/>
+          <body name="target_minus_panel3" pos="0 0.64 -0.06">
+            <joint name="target_minus_wing_fold2" type="hinge" axis="1 0 0"
+              range="-3.1 0" damping="0.3" armature="0.015"/>
+            <geom type="cylinder" quat="0.707107 0 0.707107 0" size="0.025 0.32"
+              mass="0.1" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
+            <geom name="target_panel_minus_3_frame" type="box" pos="0 0.32 0.03"
+              size="0.32 0.30 0.023" mass="1" rgba="0.72 0.58 0.30 1"/>
+            <geom name="target_panel_minus_3_cells" type="box" pos="0 0.32 0.054"
+              size="0.30 0.28 0.003" mass="0.3" rgba="0.06 0.16 0.43 1"
+              contype="0" conaffinity="0"/>
+          </body>
+        </body>
+      </body>
+
+      <!-- Opposite-facing shallow reflectors, approximating Sinosat-2's dishes. -->
+      <body name="target_upper_antenna" pos="0.18 0.11 0.55">
+        <geom type="cylinder" pos="0 0 -0.04" size="0.035 0.075" mass="0.5"
+          rgba="0.62 0.58 0.53 1" contype="0" conaffinity="0"/>
+        <geom name="target_upper_dish" type="mesh" mesh="target_dish" mass="0.4"
+          rgba="0.84 0.68 0.63 1" contype="0" conaffinity="0"/>
+        <geom type="cylinder" pos="0 0 0.085" size="0.008 0.075" mass="0.05"
+          rgba="0.53 0.51 0.49 1" contype="0" conaffinity="0"/>
+        <geom type="sphere" pos="0 0 0.16" size="0.026" mass="0.05"
+          rgba="0.93 0.83 0.73 1" contype="0" conaffinity="0"/>
+      </body>
+      <body name="target_lower_antenna" pos="-0.18 -0.11 -0.55" quat="0 1 0 0">
+        <geom type="cylinder" pos="0 0 -0.04" size="0.035 0.075" mass="0.5"
+          rgba="0.62 0.58 0.53 1" contype="0" conaffinity="0"/>
+        <geom name="target_lower_dish" type="mesh" mesh="target_dish" mass="0.4"
+          rgba="0.84 0.68 0.63 1" contype="0" conaffinity="0"/>
+        <geom type="cylinder" pos="0 0 0.085" size="0.008 0.075" mass="0.05"
+          rgba="0.53 0.51 0.49 1" contype="0" conaffinity="0"/>
+        <geom type="sphere" pos="0 0 0.16" size="0.026" mass="0.05"
+          rgba="0.93 0.83 0.73 1" contype="0" conaffinity="0"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="target_plus_wing_root" joint="target_plus_wing_root"
+      kp="30" kv="8" ctrlrange="0 1.5" forcerange="-30 30"/>
+    <position name="target_plus_wing_fold1" joint="target_plus_wing_fold1"
+      kp="18" kv="4" ctrlrange="0 3.1" forcerange="-18 18"/>
+    <position name="target_plus_wing_fold2" joint="target_plus_wing_fold2"
+      kp="18" kv="4" ctrlrange="-3.1 0" forcerange="-18 18"/>
+    <position name="target_minus_wing_root" joint="target_minus_wing_root"
+      kp="30" kv="8" ctrlrange="0 1.5" forcerange="-30 30"/>
+    <position name="target_minus_wing_fold1" joint="target_minus_wing_fold1"
+      kp="18" kv="4" ctrlrange="0 3.1" forcerange="-18 18"/>
+    <position name="target_minus_wing_fold2" joint="target_minus_wing_fold2"
+      kp="18" kv="4" ctrlrange="-3.1 0" forcerange="-18 18"/>
+  </actuator>
+</mujoco>

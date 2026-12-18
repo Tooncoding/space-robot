@@ -148,6 +148,16 @@
                         </body>
                       </body>
                     </body>
+                    <body name="camera_mount" pos="0.17 0 0">
+                      <camera name="rgb_camera" pos="0 0 0" euler="2.8319 -0.1327 -0.7327 " fovy="30"/>  
+                      <geom name="camera_body" type="box" size="0.015 0.01 0.02"
+                          rgba="1 0.766 0.336 1" contype="0" conaffinity="0"/>
+
+                      <!-- a "lens" cylinder pointing along the view direction (local -Z) -->
+                      <geom name="camera_lens" type="cylinder" pos="0 0 0.02"
+                            quat="0.7071 0 0 0.7071" size="0.008 0.01"
+                            rgba="1 1 1 1" contype="0" conaffinity="0"/>
+                    </body>
                   </body>
                 </body>
               </body>

@@ -13,7 +13,20 @@
     <model name="rizon4" file="models/flexiv_rizon4/flexiv_rizon4_with_gripper.xml"/>
     <mesh name="target_dish" file="models/sinosat2/dish.obj"/>
   </asset>
+  <asset>
+    <!-- Red triangle front & back faces -->
+    <mesh name="triangle_red" 
+          vertex="0 0 0   0 0.1 0   0.0968 0.05 0   0 0 0.1   0 0.1 0.1   0.0968 0.05 0.1"
+          face="0 1 2   3 5 4"/>
 
+    <!-- Black thickness sides -->
+    <mesh name="triangle_black"
+          vertex="0 0 0   0 0.1 0   0.0968 0.05 0   0 0 0.1   0 0.1 0.1   0.0968 0.05 0.1"
+          face="0 3 4   0 4 1   1 4 5   1 5 2   2 5 3   2 3 0"/>
+
+    <material name="red_mat"   rgba="0.9 0.05 0.05 1"/>
+    <material name="black_mat" rgba="0.02 0.02 0.02 1"/>
+  </asset>
   <worldbody>
     <light pos="-3 -4 7" dir="0.4 0.3 -1" directional="true" diffuse="0.9 0.9 0.9"/>
     <body name="satellite">
@@ -22,7 +35,19 @@
       <geom name="solar_left" type="box" pos="0 1.48 0" size="0.55 0.7 0.025" mass="10" rgba="0.12 0.25 0.57 1" contype="0" conaffinity="0"/>
       <geom name="solar_right" type="box" pos="0 -1.48 0" size="0.55 0.7 0.025" mass="10" rgba="0.12 0.25 0.57 1" contype="0" conaffinity="0"/>
       <site name="base_frame" pos="0 0 0" size="0.04" rgba="1 1 1 1"/>
+      <body name="camera_mount" pos="0.9 0 0.00">
+        <camera name="base_camera" pos="0.3 0 0" euler= "3.14 -1.57 1.57" fovy="30"/>  
+          <geom name="camera_body" type="box" size="0.05 0.05 0.02"
+              rgba="1 0.766 0.336 1" contype="0" conaffinity="0"/>
 
+          <!-- a "lens" cylinder pointing along the view direction (local -Z) -->
+          <geom name="camera_lens" type="cylinder" pos="0.05 0 0.0015"
+                quat="0.7071 0 0.7071 0" size="0.02 0.01"
+                rgba="1 1 1 1" contype="0" conaffinity="0"/>
+        <site name="rf_site_mid" pos="0.01 0 0.15" zaxis="1 0 0"/>
+        <site name="rf_site_left" pos="0.01 -0.1 0.15" zaxis="1 0 0"/>
+        <site name="rf_site_right" pos="0.01 0.1 0.15" zaxis="1 0 0"/>
+      </body>
       <!-- Rotate each arm's native +Z mounting axis toward the satellite's +X direction. -->
       <body name="left_mount" pos="0.9 0.55 0" quat="0.707107 0 0.707107 0">
         <geom type="cylinder" size="0.12 0.08" mass="2" rgba="0.3 0.35 0.4 1" contype="0" conaffinity="0"/>
@@ -35,7 +60,7 @@
     </body>
 
     <!-- A separate, freely floating target 2.65 m ahead of the servicer center. -->
-    <body name="target_satellite" pos="2.65 0 0">
+    <body name="target_satellite" pos="5.00 0 0">
       <freejoint name="target_free"/>
       <geom name="target_bus" type="box" size="0.55 0.46 0.5" mass="470"
         rgba="0.72 0.51 0.18 1" friction="0.8 0.01 0.001"/>
@@ -58,7 +83,8 @@
       <geom name="target_right_capture_disk" type="cylinder" pos="-0.63 -0.29 -0.2"
         quat="0.707107 0 0.707107 0" size="0.052 0.011" mass="0.10"
         rgba="0.75 0.77 0.79 1" friction="1.2 0.01 0.001"/>
-
+      <geom type="mesh" mesh="triangle_red"   material="red_mat" pos="-0.56 -0.05 0.125" euler="0 -1.57 0" mass = "0.30"/>
+      <geom type="mesh" mesh="triangle_black" material="black_mat" pos="-0.56 -0.05 0.125" euler="0 -1.57 0" mass = "0.30"/>
       <!-- Each three-panel wing folds its outer panels first, then rotates at the bus. -->
       <geom name="target_solar_boom_plus" type="capsule" fromto="0 0.44 0 0 0.65 0"
         size="0.022" mass="0.8" rgba="0.65 0.57 0.38 1" contype="0" conaffinity="0"/>
@@ -167,4 +193,10 @@
     <position name="target_minus_wing_fold2" joint="target_minus_wing_fold2"
       kp="18" kv="4" ctrlrange="-3.1 0" forcerange="-18 18"/>
   </actuator>
+
+  <sensor>
+    <rangefinder name="my_rf_mid" site="rf_site_mid"/>
+    <rangefinder name="my_rf_left" site="rf_site_left"/>
+    <rangefinder name="my_rf_right" site="rf_site_right"/>
+  </sensor>
 </mujoco>
